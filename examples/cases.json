@@ -1,0 +1,5 @@
+[
+  { "id": "sample", "input": "alpha\nBeta\ngamma\n" },
+  { "id": "empty", "input": "" },
+  { "id": "lithuanian", "input": "ąžuolas" }
+]

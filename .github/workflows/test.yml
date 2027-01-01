@@ -1,0 +1,42 @@
+name: test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test
+      - run: npm pack --dry-run
+      - run: npm pack
+      - name: install archive and run both command names
+        run: |
+          set -euo pipefail
+          install_dir="$(mktemp -d)"
+          tgz="$(pwd)/differential-test-runner-0.1.0.tgz"
+          cd "$install_dir"
+          npm install "$tgz"
+          cp node_modules/differential-test-runner/examples/sample.txt .
+          cp node_modules/differential-test-runner/examples/upper.mjs .
+          cp node_modules/differential-test-runner/examples/lower.mjs .
+          cp node_modules/differential-test-runner/examples/cases.json .
+          set +e
+          ./node_modules/.bin/differential-test-runner sample.txt '["node","upper.mjs"]' '["node","upper.mjs"]'
+          match_status=$?
+          ./node_modules/.bin/cli-output-diff sample.txt '["node","upper.mjs"]' '["node","lower.mjs"]'
+          diff_status=$?
+          ./node_modules/.bin/differential-test-runner --cases cases.json '["node","upper.mjs"]' '["node","upper.mjs"]'
+          suite_match_status=$?
+          ./node_modules/.bin/cli-output-diff --cases cases.json '["node","upper.mjs"]' '["node","lower.mjs"]'
+          suite_diff_status=$?
+          set -e
+          test "$match_status" -eq 0
+          test "$diff_status" -eq 1
+          test "$suite_match_status" -eq 0
+          test "$suite_diff_status" -eq 1
